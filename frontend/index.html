@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>De Reservas Para Restaurante Con Mesas Y Horarios</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = {theme:{extend:{colors:{primary:"#3B82F6",secondary:"#1E40AF"}}}}</script>
+    <style>
+        .tab-btn {color:#6B7280}
+        .tab-btn.active {background:#EFF6FF;color:#1D4ED8;font-weight:600}
+        .fade-in {animation:fadeIn .15s ease-in}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+<!-- ── Auth Modal ──────────────────────────────────────────────────── -->
+<div id="auth-modal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 m-4">
+        <div id="login-form">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">De Reservas Para Restaurante Con Mesas Y Horarios</h2>
+            <p class="text-center text-gray-500 mb-6 text-sm">Inicia sesión para continuar</p>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" id="login-email" required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder="tu@email.com">
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Contraseña</label>
+                <input type="password" id="login-password" required minlength="6"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder="••••••••">
+            </div>
+            <div id="login-error" class="hidden mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+            <button onclick="handleLogin()"
+                class="w-full bg-primary hover:bg-secondary text-white py-3 rounded-lg font-semibold transition-all">
+                Iniciar sesión
+            </button>
+            <p class="text-center mt-4 text-gray-600 text-sm">
+                ¿No tienes cuenta?
+                <a href="#" onclick="showRegister()" class="text-primary font-medium">Regístrate</a>
+            </p>
+        </div>
+        <div id="register-form" class="hidden">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 text-center">Crear cuenta</h2>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
+                <input type="text" id="register-name" required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder="Tu nombre">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                <input type="email" id="register-email" required
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder="tu@email.com">
+            </div>
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Contraseña</label>
+                <input type="password" id="register-password" required minlength="6"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder="Mínimo 6 caracteres">
+            </div>
+            <div id="reg-error" class="hidden mb-4 p-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+            <button onclick="handleRegister()"
+                class="w-full bg-primary hover:bg-secondary text-white py-3 rounded-lg font-semibold transition-all">
+                Crear cuenta
+            </button>
+            <p class="text-center mt-4 text-gray-600 text-sm">
+                ¿Ya tienes cuenta?
+                <a href="#" onclick="showLogin()" class="text-primary font-medium">Inicia sesión</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- ── App ─────────────────────────────────────────────────────────── -->
+<div id="app" class="hidden flex h-screen">
+
+    <!-- Sidebar -->
+    <aside class="w-52 bg-white border-r border-gray-200 flex flex-col">
+        <div class="px-4 py-5 border-b border-gray-100">
+            <h1 class="text-sm font-bold text-gray-900 leading-tight">De Reservas Para Restaurante Con Mesas Y Horarios</h1>
+        </div>
+        <nav class="p-3 flex-1">
+            <button onclick="switchTab('reservas')" id="tab-reservas" class="tab-btn w-full text-left px-4 py-3 rounded-lg mb-1 font-medium transition-all">Reservas</button>
+            <button onclick="switchTab('mesas')" id="tab-mesas" class="tab-btn w-full text-left px-4 py-3 rounded-lg mb-1 font-medium transition-all">Mesas</button>
+        </nav>
+        <div class="p-4 border-t border-gray-100">
+            <p id="user-email" class="text-xs text-gray-500 truncate mb-2"></p>
+            <button onclick="logout()"
+                class="w-full text-xs text-red-500 hover:text-red-700 font-medium">
+                Cerrar sesión
+            </button>
+        </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 overflow-y-auto p-8 bg-gray-50">
+        <!-- Form -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
+            <h2 id="form-title" class="text-lg font-semibold text-gray-900 mb-4"></h2>
+            <div id="form-fields" class="grid md:grid-cols-2 gap-4"></div>
+            <div class="mt-4 flex gap-3">
+                <button id="submit-btn" onclick="submitForm()"
+                    class="bg-primary hover:bg-secondary text-white px-6 py-2.5 rounded-lg font-medium transition-all">
+                    + Crear
+                </button>
+                <button id="cancel-btn" onclick="cancelEdit()"
+                    class="hidden bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg font-medium transition-all">
+                    Cancelar
+                </button>
+            </div>
+            <div id="create-error" class="hidden mt-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+        </div>
+
+        <!-- List -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+                <h2 id="list-title" class="text-lg font-semibold text-gray-900"></h2>
+                <button onclick="loadItems()" class="text-xs text-gray-400 hover:text-gray-600">↺ Actualizar</button>
+            </div>
+            <div id="items-list" class="divide-y divide-gray-50"></div>
+        </div>
+    </main>
+</div>
+
+<!-- ── Toast ────────────────────────────────────────────────────────── -->
+<div id="toast" class="fixed bottom-5 right-5 hidden">
+    <div id="toast-inner" class="px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium"></div>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────
+const ENTITIES = {
+    "reservas": {
+        "name": "Reserva",
+        "plural": "reservas",
+        "path": "/items/",
+        "tab_label": "Reservas",
+        "fields": [
+            {
+                "name": "fecha",
+                "label": "Fecha",
+                "type": "datetime-local",
+                "required": true
+            },
+            {
+                "name": "hora",
+                "label": "Hora",
+                "type": "time",
+                "required": true
+            },
+            {
+                "name": "cantidad_personas",
+                "label": "Cantidad de personas",
+                "type": "number",
+                "required": true
+            },
+            {
+                "name": "mesa_id",
+                "label": "Mesa",
+                "type": "number",
+                "required": true
+            }
+        ]
+    },
+    "mesas": {
+        "name": "Mesa",
+        "plural": "mesas",
+        "path": "/items/mesas/",
+        "tab_label": "Mesas",
+        "fields": [
+            {
+                "name": "numero",
+                "label": "Número",
+                "type": "number",
+                "required": true
+            },
+            {
+                "name": "capacidad",
+                "label": "Capacidad",
+                "type": "number",
+                "required": true
+            }
+        ]
+    }
+};
+
+// ── Estado ─────────────────────────────────────────────────────────────────
+const API_URL = window.location.origin;
+let token = localStorage.getItem("token");
+let currentTab = "reservas";
+let editingId = null;
+
+// ── Arranque ───────────────────────────────────────────────────────────────
+if (token) checkAuth();
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function showLogin()    { document.getElementById("login-form").classList.remove("hidden"); document.getElementById("register-form").classList.add("hidden"); }
+function showRegister() { document.getElementById("login-form").classList.add("hidden"); document.getElementById("register-form").classList.remove("hidden"); }
+
+async function handleLogin() {
+    const email    = document.getElementById("login-email").value;
+    const password = document.getElementById("login-password").value;
+    const errEl    = document.getElementById("login-error");
+    errEl.classList.add("hidden");
+    try {
+        const res  = await fetch(API_URL + "/auth/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({email, password})});
+        const data = await res.json();
+        if (data.access_token) {
+            token = data.access_token;
+            localStorage.setItem("token", token);
+            checkAuth();
+        } else {
+            errEl.textContent = data.detail || "Credenciales incorrectas";
+            errEl.classList.remove("hidden");
+        }
+    } catch(e) { errEl.textContent = "Error de conexión"; errEl.classList.remove("hidden"); }
+}
+
+async function handleRegister() {
+    const name     = document.getElementById("register-name").value;
+    const email    = document.getElementById("register-email").value;
+    const password = document.getElementById("register-password").value;
+    const errEl    = document.getElementById("reg-error");
+    errEl.classList.add("hidden");
+    try {
+        const res  = await fetch(API_URL + "/auth/register", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({username: email.split("@")[0], email, password, name})});
+        const data = await res.json();
+        if (data.id || data.email) { showToast("Cuenta creada. Inicia sesión."); showLogin(); }
+        else { errEl.textContent = data.detail || JSON.stringify(data); errEl.classList.remove("hidden"); }
+    } catch(e) { errEl.textContent = "Error de conexión"; errEl.classList.remove("hidden"); }
+}
+
+async function checkAuth() {
+    try {
+        const res = await fetch(API_URL + "/auth/me", {headers:{"Authorization":"Bearer "+token}});
+        if (res.ok) {
+            const user = await res.json();
+            document.getElementById("user-email").textContent = user.email;
+            document.getElementById("auth-modal").classList.add("hidden");
+            document.getElementById("app").classList.remove("hidden");
+            switchTab(currentTab);
+        } else { localStorage.removeItem("token"); token = null; }
+    } catch(e) {}
+}
+
+function logout() { localStorage.removeItem("token"); token = null; location.reload(); }
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function switchTab(key) {
+    currentTab = key;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    const btn = document.getElementById("tab-" + key);
+    if (btn) btn.classList.add("active");
+    renderForm();
+    loadItems();
+}
+
+// ── Render form dinámico ───────────────────────────────────────────────────
+function renderForm(item = null) {
+    const entity = ENTITIES[currentTab];
+    editingId = item ? item.id : null;
+    const isEdit = editingId !== null;
+    document.getElementById("form-title").textContent = (isEdit ? "Editar " : "Crear ") + entity.name;
+    document.getElementById("create-error").classList.add("hidden");
+    document.getElementById("submit-btn").textContent = isEdit ? "Guardar cambios" : "+ Crear";
+    document.getElementById("cancel-btn").classList.toggle("hidden", !isEdit);
+    document.getElementById("form-fields").innerHTML = entity.fields.map(f => `
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">${f.label}</label>
+            <input type="${f.type}" id="f-${f.name}" ${f.required && !isEdit ? "required" : ""}
+                class="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary outline-none text-sm"
+                placeholder="${f.label}"
+                value="${item ? (item[f.name] ?? "") : ""}">
+        </div>
+    `).join("");
+}
+
+function cancelEdit() {
+    editingId = null;
+    renderForm();
+}
+
+// ── CRUD ───────────────────────────────────────────────────────────────────
+async function loadItems() {
+    const entity = ENTITIES[currentTab];
+    document.getElementById("list-title").textContent = "Lista de " + entity.tab_label;
+    try {
+        const res   = await fetch(API_URL + entity.path, {headers:{"Authorization":"Bearer "+token}});
+        const items = await res.json();
+        const list  = document.getElementById("items-list");
+        if (!Array.isArray(items) || items.length === 0) {
+            list.innerHTML = '<div class="px-6 py-10 text-center text-gray-400 text-sm">Sin registros aún. ¡Crea el primero!</div>';
+            return;
+        }
+        list.innerHTML = items.map(item => {
+            const cols = entity.fields.slice(0, 4).map(f =>
+                `<span class="text-gray-600 text-sm"><span class="font-medium text-gray-800">${f.label}:</span> ${item[f.name] ?? "—"}</span>`
+            ).join('<span class="text-gray-300 mx-2">|</span>');
+            const itemJson = encodeURIComponent(JSON.stringify(item));
+            return `<div class="fade-in px-6 py-4 flex items-center justify-between hover:bg-gray-50">
+                <div class="flex flex-wrap gap-x-4 gap-y-1">${cols}</div>
+                <div class="ml-4 flex gap-3 shrink-0">
+                    <button onclick="editItem(decodeURIComponent('${itemJson}'))"
+                        class="text-xs text-blue-500 hover:text-blue-700 font-medium">Editar</button>
+                    <button onclick="deleteItem('${entity.path}', ${item.id})"
+                        class="text-xs text-red-400 hover:text-red-600 font-medium">Eliminar</button>
+                </div>
+            </div>`;
+        }).join("");
+    } catch(e) { console.error("Error cargando items:", e); }
+}
+
+function editItem(jsonStr) {
+    try {
+        const item = JSON.parse(jsonStr);
+        renderForm(item);
+        document.getElementById("form-fields").scrollIntoView({behavior:"smooth", block:"start"});
+    } catch(e) { console.error("editItem parse error", e); }
+}
+
+function submitForm() {
+    if (editingId !== null) {
+        updateItem();
+    } else {
+        createItem();
+    }
+}
+
+async function createItem() {
+    const entity  = ENTITIES[currentTab];
+    const errEl   = document.getElementById("create-error");
+    const payload = {};
+    errEl.classList.add("hidden");
+    for (const f of entity.fields) {
+        const el = document.getElementById("f-" + f.name);
+        if (!el) continue;
+        payload[f.name] = (f.type === "number") ? (Number(el.value) || 0) : el.value;
+    }
+    try {
+        const res = await fetch(API_URL + entity.path, {
+            method:"POST",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            entity.fields.forEach(f => { const el = document.getElementById("f-"+f.name); if(el) el.value=""; });
+            loadItems();
+            showToast(entity.name + " creado");
+        } else {
+            const err = await res.json();
+            errEl.textContent = err.detail || JSON.stringify(err);
+            errEl.classList.remove("hidden");
+        }
+    } catch(e) { errEl.textContent = "Error de conexión"; errEl.classList.remove("hidden"); }
+}
+
+async function updateItem() {
+    const entity  = ENTITIES[currentTab];
+    const errEl   = document.getElementById("create-error");
+    const payload = {};
+    errEl.classList.add("hidden");
+    for (const f of entity.fields) {
+        const el = document.getElementById("f-" + f.name);
+        if (!el || el.value === "") continue;
+        payload[f.name] = (f.type === "number") ? (Number(el.value) || 0) : el.value;
+    }
+    try {
+        const res = await fetch(API_URL + entity.path + editingId, {
+            method:"PUT",
+            headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+            body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            editingId = null;
+            renderForm();
+            loadItems();
+            showToast(entity.name + " actualizado");
+        } else {
+            const err = await res.json();
+            errEl.textContent = err.detail || JSON.stringify(err);
+            errEl.classList.remove("hidden");
+        }
+    } catch(e) { errEl.textContent = "Error de conexión"; errEl.classList.remove("hidden"); }
+}
+
+async function deleteItem(path, id) {
+    if (!confirm("¿Eliminar este registro?")) return;
+    if (editingId === id) { editingId = null; renderForm(); }
+    try {
+        await fetch(API_URL + path + id, {method:"DELETE", headers:{"Authorization":"Bearer "+token}});
+        loadItems();
+        showToast("Eliminado", true);
+    } catch(e) {}
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function showToast(msg, warn=false) {
+    const t  = document.getElementById("toast");
+    const ti = document.getElementById("toast-inner");
+    ti.textContent = msg;
+    ti.className = (warn ? "bg-yellow-500" : "bg-green-600") + " px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium";
+    t.classList.remove("hidden");
+    setTimeout(() => t.classList.add("hidden"), 2800);
+}
+</script>
+</body>
+</html>
